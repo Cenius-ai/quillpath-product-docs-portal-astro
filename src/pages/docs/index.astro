@@ -1,0 +1,10 @@
+---
+import { getGuideSections, getGuide } from '../../lib/docs';
+
+export const prerender = false;
+
+const sections = await getGuideSections('stable');
+const first = sections[0]?.guides[0] ?? (await getGuide('stable', 'introduction'));
+
+return Astro.redirect(first ? `/docs/stable/${first.slug}` : '/', 302);
+---

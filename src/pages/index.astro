@@ -1,0 +1,192 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { VERSION_META, getGuideSections, guideUrl, resolveSwitchSlug } from '../lib/docs';
+import { humanizeTimestamp, percentLabel } from '../lib/format';
+import { listBookmarks, listProgress } from '../lib/queries';
+import { DOC_VERSIONS, type DocVersion, type GuideSection } from '../lib/types';
+
+export const prerender = false;
+
+const user = Astro.locals.user;
+const sectionsByVersion: Record<DocVersion, GuideSection[]> = {
+  stable: await getGuideSections('stable'),
+  next: await getGuideSections('next'),
+};
+const [stableSections, nextSections] = [sectionsByVersion.stable, sectionsByVersion.next];
+
+const pinned = (stableSections.flatMap((section) => section.guides)).filter((guide) =>
+  ['introduction', 'quickstart', 'guides/publishing'].includes(guide.slug),
+);
+
+const progress = user ? listProgress(user.id).slice(0, 4) : [];
+const bookmarks = user ? listBookmarks(user.id) : [];
+const now = Date.now();
+
+const totalGuides =
+  stableSections.reduce((total, section) => total + section.guides.length, 0) +
+  nextSections.reduce((total, section) => total + section.guides.length, 0);
+---
+
+<BaseLayout
+  title="Quillpath"
+  description="Quillpath turns a folder of Markdown files into a versioned product documentation portal with a sectioned sidebar, a Stable/Next switcher and per-reader bookmarks, progress and notes."
+  crumbs={[{ label: 'Docs' }]}
+>
+  <div class="shell">
+    <section class="hero" aria-labelledby="home-title">
+      <div>
+        <p class="eyebrow">Product documentation · {totalGuides} guides · runs offline</p>
+        <h1 class="hero__title" id="home-title">Every guide your product needs, in two version sets.</h1>
+        <p class="hero__lede">
+          Quillpath reads Markdown from this repository and renders a documentation portal: a
+          sectioned sidebar, an on-this-page outline, previous/next paging and a Stable/Next
+          version switcher. Sign in to bookmark guides, keep your reading position and write
+          private notes.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href={guideUrl('stable', 'introduction')}>Start reading</a>
+          <a class="btn btn--ghost" href={guideUrl('next', 'introduction')}>See what is next</a>
+          {!user && <a class="btn btn--ghost" href="/signin?next=%2Fdashboard">Sign in to the dashboard</a>}
+        </div>
+      </div>
+
+      <div class="version-cards">
+        {
+          DOC_VERSIONS.map((version) => {
+            const meta = VERSION_META[version];
+            const first = sectionsByVersion[version][0]?.guides[0];
+            const count = sectionsByVersion[version].reduce(
+              (total, section) => total + section.guides.length,
+              0,
+            );
+            return (
+              <a class="version-card" href={first ? guideUrl(version, first.slug) : '/'}>
+                <span class="version-card__top">
+                  <h2>{meta.label} docs</h2>
+                  <span class="tag">v{meta.release}</span>
+                </span>
+                <p>{meta.summary} {count} guides across {sectionsByVersion[version].length} sections.</p>
+              </a>
+            );
+          })
+        }
+      </div>
+    </section>
+
+    {
+      user && progress.length > 0 && (
+        <section aria-labelledby="continue-title">
+          <div class="section-head">
+            <h2 id="continue-title">Continue reading</h2>
+            <p>{user.displayName} — your last positions, saved per version</p>
+          </div>
+          <ul class="continue">
+            {progress.map((record) => (
+              <li>
+                <a href={guideUrl(record.docVersion, record.docSlug)}>{record.docTitle}</a>
+                <span class="continue__where">
+                  {VERSION_META[record.docVersion].label} · {percentLabel(record.percent)} ·{' '}
+                  {humanizeTimestamp(record.lastReadAt, now)}
+                </span>
+                <span class="progress-track" aria-hidden="true">
+                  <span style={`width:${percentLabel(record.percent)}`} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p class="meta">
+            {bookmarks.length} bookmark{bookmarks.length === 1 ? '' : 's'} saved ·{' '}
+            <a href="/dashboard">open your dashboard</a>
+          </p>
+        </section>
+      )
+    }
+
+    <section aria-labelledby="pinned-title">
+      <div class="section-head">
+        <h2 id="pinned-title">Start here</h2>
+        <p>Three guides that cover the portal end to end</p>
+      </div>
+      <div class="pinned">
+        {
+          pinned.map((guide) => (
+            <a class="pinned__card" href={guideUrl(guide.version, guide.slug)}>
+              <h3>{guide.title}</h3>
+              <p>{guide.description}</p>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    {
+      DOC_VERSIONS.map((version) => {
+        const meta = VERSION_META[version];
+        return (
+          <section aria-labelledby={`guides-${version}`}>
+            <div class="section-head">
+              <h2 id={`guides-${version}`}>{meta.label} documentation</h2>
+              <p>
+                v{meta.release} · {meta.summary}
+              </p>
+            </div>
+            <div class="guide-columns">
+              {sectionsByVersion[version].map((section) => (
+                <div class="guide-group">
+                  <h3>{section.title}</h3>
+                  <ul class="guide-list">
+                    {section.guides.map((guide) => (
+                      <li>
+                        <a href={guideUrl(version, guide.slug)}>
+                          {guide.title}
+                          <span class="guide-list__desc">{guide.description}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })
+    }
+
+    <section aria-labelledby="sets-title">
+      <div class="section-head">
+        <h2 id="sets-title">How the two sets relate</h2>
+        <p>Switching keeps you on the same guide whenever it exists in both</p>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Guide</th>
+            <th scope="col">In Stable</th>
+            <th scope="col">In Next</th>
+            <th scope="col">Switching to Next lands on</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            stableSections.flatMap((section) => section.guides).slice(0, 6).map((guide) => {
+              const target = resolveSwitchSlug(
+                nextSections.flatMap((section) => section.guides),
+                guide.slug,
+              );
+              return (
+                <tr>
+                  <td>{guide.title}</td>
+                  <td>Yes</td>
+                  <td>{target.sameGuide ? 'Yes' : 'Not yet'}</td>
+                  <td>
+                    {target.sameGuide ? guide.title : 'Next introduction'}
+                  </td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </section>
+  </div>
+</BaseLayout>

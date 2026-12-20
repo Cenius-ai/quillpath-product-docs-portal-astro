@@ -1,0 +1,83 @@
+---
+import '@fontsource/rajdhani/600.css';
+import '@fontsource/rajdhani/700.css';
+import '@fontsource/chakra-petch/400.css';
+import '@fontsource/chakra-petch/500.css';
+import '../styles/tokens.css';
+import '../styles/chrome.css';
+import '../styles/docs.css';
+import '../styles/pages.css';
+import '../styles/refine.css';
+import Header from '../components/Header.astro';
+import type { DocVersion, SessionUser } from '../lib/types';
+
+interface Crumb {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  title: string;
+  description?: string;
+  crumbs?: Crumb[];
+  /** When set, the reading thread persists progress for this guide. */
+  docTarget?: { version: DocVersion; slug: string } | null;
+  savedPercent?: number;
+}
+
+const {
+  title,
+  description = 'Quillpath turns a folder of Markdown files into a versioned product documentation portal.',
+  crumbs = [{ label: 'Docs', href: '/' }],
+  docTarget = null,
+  savedPercent = 0,
+} = Astro.props;
+
+const user: SessionUser | null = Astro.locals.user ?? null;
+const pageTitle = title === 'Quillpath' ? 'Quillpath Product Docs Portal' : `${title} · Quillpath`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="color-scheme" content="light" />
+  </head>
+  <body
+    data-signed-in={user ? 'true' : 'false'}
+    data-doc-version={docTarget?.version}
+    data-doc-slug={docTarget?.slug}
+    data-saved-percent={savedPercent}
+  >
+    <div class="thread" aria-hidden="true"><span class="thread__bar" data-progress-thread></span></div>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <Header user={user} crumbs={crumbs} />
+
+    <main id="main" class="main">
+      <slot />
+    </main>
+
+    <footer class="foot">
+      <div class="foot__inner">
+        <span>Quillpath Product Docs Portal · reference implementation</span>
+        <nav aria-label="Footer">
+          <a href="/">Home</a>
+          <a href="/docs/stable/introduction">Stable docs</a>
+          <a href="/docs/next/introduction">Next docs</a>
+          <a href="/dashboard">Dashboard</a>
+        </nav>
+        <span class="meta">Runs offline · seeded demo account</span>
+      </div>
+    </footer>
+
+    <script>
+      import '../scripts/ui';
+      import '../scripts/progress';
+    </script>
+  </body>
+</html>

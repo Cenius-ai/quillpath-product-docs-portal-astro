@@ -1,0 +1,31 @@
+---
+import type { TocEntry } from '../lib/types';
+
+interface Props {
+  entries: TocEntry[];
+}
+
+const { entries } = Astro.props;
+const hasEntries = entries.length > 0;
+---
+
+{
+  hasEntries && (
+    <aside class="toc" aria-label="On this page">
+      <p class="toc__title">On this page</p>
+      <ul class="toc__list">
+        {entries.map((entry) => (
+          <li class={entry.depth === 3 ? 'toc__sub' : undefined}>
+            <a href={`#${entry.slug}`} data-toc-link>
+              {entry.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  )
+}
+
+<script>
+  import '../scripts/toc';
+</script>

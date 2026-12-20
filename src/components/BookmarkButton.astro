@@ -1,0 +1,37 @@
+---
+import type { DocVersion } from '../lib/types';
+
+interface Props {
+  version: DocVersion;
+  slug: string;
+  bookmarked: boolean;
+  bookmarkId: string | null;
+  signedIn: boolean;
+  signInHref: string;
+}
+
+const { version, slug, bookmarked, bookmarkId, signedIn, signInHref } = Astro.props;
+---
+
+{
+  signedIn ? (
+    <button
+      class="btn btn--ghost"
+      type="button"
+      data-bookmark-toggle
+      data-version={version}
+      data-slug={slug}
+      data-bookmarked={bookmarked ? 'true' : 'false'}
+      data-bookmark-id={bookmarkId ?? undefined}
+      aria-pressed={bookmarked ? 'true' : 'false'}
+    >
+      {bookmarked ? 'Bookmarked' : 'Bookmark'}
+    </button>
+  ) : (
+    <a class="btn btn--ghost" href={signInHref}>Bookmark</a>
+  )
+}
+
+<script>
+  import '../scripts/bookmark';
+</script>

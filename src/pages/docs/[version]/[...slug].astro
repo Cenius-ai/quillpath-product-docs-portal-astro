@@ -1,0 +1,62 @@
+---
+import DocsLayout from '../../../layouts/DocsLayout.astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import NotFound from '../../../components/NotFound.astro';
+import { getGuideSections, renderGuide } from '../../../lib/docs';
+import { isDocVersion } from '../../../lib/types';
+import { getBookmark, getProgress, listNotes } from '../../../lib/queries';
+
+export const prerender = false;
+
+const { version, slug: rawSlug } = Astro.params;
+const slug = rawSlug ?? 'introduction';
+
+if (!isDocVersion(version)) {
+  Astro.response.status = 404;
+}
+
+const user = Astro.locals.user;
+const rendered = isDocVersion(version) ? await renderGuide(version, slug) : null;
+
+if (!rendered) {
+  Astro.response.status = 404;
+}
+
+const sections = isDocVersion(version) ? await getGuideSections(version) : [];
+const otherSections = isDocVersion(version)
+  ? await getGuideSections(version === 'stable' ? 'next' : 'stable')
+  : [];
+
+const bookmark = user && isDocVersion(version) ? getBookmark(user.id, version, slug) : null;
+const progress = user && isDocVersion(version) ? getProgress(user.id, version, slug) : null;
+const notes =
+  user && isDocVersion(version) ? listNotes(user.id, { version, slug }) : [];
+
+const Content = rendered?.Content;
+---
+
+{
+  rendered && isDocVersion(version) ? (
+    <DocsLayout
+      guide={rendered.guide}
+      sections={sections}
+      otherSections={otherSections}
+      toc={rendered.toc}
+      body={rendered.body}
+      notes={notes}
+      signedIn={Boolean(user)}
+      bookmarked={Boolean(bookmark)}
+      bookmarkId={bookmark?.id ?? null}
+      savedPercent={progress?.percent ?? 0}
+    >
+      {Content && <Content />}
+    </DocsLayout>
+  ) : (
+    <BaseLayout title="Guide not found" crumbs={[{ label: 'Docs', href: '/' }, { label: 'Not found' }]}>
+      <NotFound
+        title="That guide is not here"
+        message={`No guide named “${slug}” exists in the ${isDocVersion(version) ? `${version} documentation set` : 'documentation sets'}. It may have been renamed, or it may only exist in the other version.`}
+      />
+    </BaseLayout>
+  )
+}

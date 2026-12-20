@@ -1,0 +1,24 @@
+---
+interface Props {
+  title?: string;
+  message?: string;
+}
+
+const {
+  title = 'That guide is not here',
+  message = 'The page you asked for does not exist in this documentation set. It may have been renamed, or it may only exist in the other version.',
+} = Astro.props;
+---
+
+<div class="shell">
+  <div class="notfound">
+    <p class="eyebrow">404</p>
+    <h1>{title}</h1>
+    <p class="meta">{message}</p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="/">Back to the docs home</a>
+      <a class="btn btn--ghost" href="/docs/stable/introduction">Stable introduction</a>
+      <a class="btn btn--ghost" href="/docs/next/introduction">Next introduction</a>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,125 @@
+---
+import { getAllGuides, VERSION_META } from '../lib/docs';
+import type { SessionUser } from '../lib/types';
+
+interface Crumb {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  user: SessionUser | null;
+  crumbs: Crumb[];
+}
+
+const { user, crumbs } = Astro.props;
+const guides = await getAllGuides();
+const currentPath = `${Astro.url.pathname}${Astro.url.search}`;
+const signInHref = currentPath.startsWith('/signin')
+  ? '/signin'
+  : `/signin?next=${encodeURIComponent(currentPath)}`;
+const paletteGuides = guides.map((guide) => ({
+  title: guide.title,
+  slug: guide.slug,
+  version: guide.version,
+  versionLabel: VERSION_META[guide.version].label,
+  section: guide.section,
+}));
+---
+
+<header class="topbar">
+  <div class="topbar__inner">
+    <a class="brand" href="/">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 3h9l7 7v11H4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        <path d="M13 3v7h7" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        <path d="M8 14h8M8 17.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <span class="brand__text">Quillpath</span>
+    </a>
+
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      {
+        crumbs.map((crumb, index) => (
+          <>
+            {index > 0 && <span class="breadcrumb__sep" aria-hidden="true">/</span>}
+            {crumb.href ? (
+              <a href={crumb.href}>{crumb.label}</a>
+            ) : (
+              <span class="breadcrumb__current" aria-current="page">{crumb.label}</span>
+            )}
+          </>
+        ))
+      }
+    </nav>
+
+    <div class="topbar__actions">
+      <button class="palette-trigger" type="button" data-palette-open aria-keyshortcuts="Meta+K Control+K">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+          <path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span>Search guides</span>
+        <kbd>⌘K</kbd>
+      </button>
+
+      {
+        user ? (
+          <>
+            <a class="btn btn--ghost btn--sm" href="/dashboard">Dashboard</a>
+            <span class="who" title={user.displayName}>{user.displayName}</span>
+            <form class="inline-form" method="post" action="/api/auth/signout">
+              <button class="btn btn--ghost btn--sm" type="submit">Sign out</button>
+            </form>
+          </>
+        ) : (
+          <a class="btn btn--primary btn--sm" href={signInHref}>Sign in</a>
+        )
+      }
+    </div>
+  </div>
+</header>
+
+<dialog class="palette" data-palette aria-label="Search guides">
+  <div class="palette__head">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+      <path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    <label class="visually-hidden" for="palette-input">Search guides</label>
+    <input
+      class="palette__input"
+      id="palette-input"
+      type="search"
+      placeholder="Search guides, sections and sets…"
+      autocomplete="off"
+      spellcheck="false"
+      data-palette-input
+    />
+  </div>
+  <ul class="palette__list" data-palette-list role="listbox" aria-label="Guide results">
+    {
+      paletteGuides.map((guide) => (
+        <li role="none">
+          <a
+            class="palette__item"
+            role="option"
+            aria-selected="false"
+            href={`/docs/${guide.version}/${guide.slug}`}
+            data-palette-item
+            data-search={`${guide.title} ${guide.section} ${guide.versionLabel} ${guide.slug}`.toLowerCase()}
+          >
+            <span>{guide.title}</span>
+            <span class="palette__where">{guide.versionLabel} · {guide.section}</span>
+          </a>
+        </li>
+      ))
+    }
+    <li class="palette__empty" data-palette-empty hidden>No guide matches that search.</li>
+  </ul>
+  <div class="palette__foot">
+    <span>↑ ↓ to move</span>
+    <span>Enter to open</span>
+    <span>Esc to close</span>
+  </div>
+</dialog>

@@ -1,0 +1,44 @@
+---
+interface Props {
+  title: string;
+  count: number;
+  emptyTitle: string;
+  emptyBody: string;
+  emptyCtaHref: string;
+  emptyCtaLabel: string;
+  countKey: 'bookmarks' | 'progress' | 'notes';
+}
+
+const { title, count, emptyTitle, emptyBody, emptyCtaHref, emptyCtaLabel, countKey } = Astro.props;
+const hasItems = count > 0;
+
+const countAttr = { [`data-count-${countKey}`]: String(count) };
+const emptyAttr = { [`data-empty-${countKey}`]: '' };
+---
+
+<section class="panel" aria-label={title}>
+  <div class="panel__head">
+    <h2>{title}</h2>
+    <span class="panel__count" {...countAttr}>{count}</span>
+  </div>
+  <div class="panel__body">
+    {
+      hasItems && (
+        <ul class="panel__list">
+          <slot />
+        </ul>
+      )
+    }
+    {/* Always rendered so the client can reveal it after the last row is removed. */}
+    <div class="panel__empty" {...emptyAttr} hidden={hasItems}>
+      <p>
+        <strong>{emptyTitle}</strong>
+        <br />
+        {emptyBody}
+      </p>
+      <a class="btn btn--ghost btn--sm" href={emptyCtaHref}>
+        {emptyCtaLabel}
+      </a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,80 @@
+/* Refinements layer — cross-cutting rules that need to win over the component
+   layers above. Loaded last by BaseLayout.astro.
+   Kept in its own file so the token and component sheets stay single-purpose. */
+
+/* Long identifiers in headings and navigation must wrap, never widen the page. */
+h1,
+h2,
+h3,
+h4 {
+  overflow-wrap: anywhere;
+}
+
+.sidebar__list a,
+.versions__current,
+.panel__main a {
+  overflow-wrap: anywhere;
+}
+
+.brand__text {
+  display: inline;
+}
+
+/* Form layout helpers used by the sign-in card. */
+.field__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.field__row > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn--block {
+  width: 100%;
+}
+
+/* Touch targets: the header and small row actions reach 44px on phones. */
+@media (max-width: 620px) {
+  .btn--sm {
+    min-height: 44px;
+    padding-inline: var(--space-3);
+  }
+
+  .palette-trigger {
+    min-height: 40px;
+    height: 40px;
+  }
+
+  .palette-trigger kbd {
+    display: none;
+  }
+
+  .brand__text {
+    display: none;
+  }
+
+  .topbar__inner {
+    gap: var(--space-2);
+  }
+
+  .topbar__actions {
+    gap: var(--space-1);
+  }
+}
+
+/* Keep layout stable when a scrollbar appears on long articles. */
+html {
+  scrollbar-gutter: stable;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pager__card:hover,
+  .pinned__card:hover,
+  .version-card:hover {
+    transform: none;
+  }
+}

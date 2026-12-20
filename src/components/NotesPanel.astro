@@ -1,0 +1,106 @@
+---
+import type { DocVersion, Note } from '../lib/types';
+import { humanizeTimestamp } from '../lib/format';
+import { MAX_NOTE_LENGTH } from '../lib/validation';
+
+interface Props {
+  version: DocVersion;
+  slug: string;
+  signedIn: boolean;
+  notes: Note[];
+  signInHref: string;
+}
+
+const { version, slug, signedIn, notes, signInHref } = Astro.props;
+const now = Date.now();
+const countLabel = `${notes.length} note${notes.length === 1 ? '' : 's'} on this page`;
+---
+
+<section
+  class="notes"
+  id="notes"
+  data-notes
+  data-version={version}
+  data-slug={slug}
+  aria-labelledby="notes-title"
+>
+  <div class="notes__head">
+    <h2 id="notes-title">Private notes</h2>
+    <span class="notes__count" data-notes-count aria-label={countLabel}>{notes.length}</span>
+  </div>
+
+  {
+    signedIn ? (
+      <>
+        <p class="form-alert" data-notes-error role="alert" hidden />
+        <form class="notes__composer" data-note-form novalidate>
+          <div class="field">
+            <label for="note-body">Add a note to this page</label>
+            <textarea
+              id="note-body"
+              name="body"
+              data-note-input
+              placeholder="What do you want to remember here?"
+              aria-describedby="note-rules note-body-error"
+              rows="3"
+            />
+            <p class="field__error" id="note-body-error" data-note-field-error role="alert" hidden />
+            <p class="field__hint" id="note-rules">
+              Notes are private to you and visible only on this guide. {MAX_NOTE_LENGTH} characters
+              maximum.
+            </p>
+          </div>
+          <div class="notes__composer-actions">
+            <button class="btn btn--accent" type="submit" data-note-submit>Save note</button>
+            <span class="notes__counter" data-note-counter>0 / {MAX_NOTE_LENGTH}</span>
+          </div>
+        </form>
+
+        <p class="notes__empty" data-notes-empty hidden={notes.length > 0}>
+          No notes on this page yet.
+        </p>
+
+        <ul class="notes__list" data-note-list>
+          {notes.map((note) => (
+            <li class="note" data-note-id={note.id}>
+              <p class="note__body" data-note-text>{note.body}</p>
+
+              <div class="note__edit" data-note-editor hidden>
+                <label class="visually-hidden" for={`note-edit-${note.id}`}>Edit this note</label>
+                <textarea id={`note-edit-${note.id}`} data-note-edit-input>{note.body}</textarea>
+                <p class="field__error" data-note-edit-error role="alert" hidden />
+                <div class="note__actions">
+                  <button class="btn btn--accent btn--sm" type="button" data-note-save>
+                    Save changes
+                  </button>
+                  <button class="btn btn--ghost btn--sm" type="button" data-note-cancel>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+
+              <div class="note__meta">
+                <span data-note-time>Updated {humanizeTimestamp(note.updatedAt, now)}</span>
+                <div class="note__actions">
+                  <button class="btn btn--ghost btn--sm" type="button" data-note-edit>Edit</button>
+                  <button class="btn btn--danger btn--sm" type="button" data-note-delete>
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </>
+    ) : (
+      <div class="notes__signin">
+        <p>Sign in to keep private notes on the guides you read.</p>
+        <a class="btn btn--primary btn--sm" href={signInHref}>Sign in to add notes</a>
+      </div>
+    )
+  }
+</section>
+
+<script>
+  import '../scripts/notes';
+</script>

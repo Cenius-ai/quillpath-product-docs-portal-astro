@@ -1,0 +1,83 @@
+---
+import type { GuideSection } from '../lib/types';
+
+interface VersionOption {
+  key: string;
+  label: string;
+  release: string;
+  href: string;
+  current: boolean;
+}
+
+interface Props {
+  sections: GuideSection[];
+  currentSlug: string;
+  versions: VersionOption[];
+  activeLabel: string;
+  activeRelease: string;
+}
+
+const { sections, currentSlug, versions, activeLabel, activeRelease } = Astro.props;
+const guideCount = sections.reduce((total, section) => total + section.guides.length, 0);
+---
+
+<aside class="sidebar" data-sidebar aria-label="Documentation navigation">
+  <button
+    class="btn btn--ghost sidebar__toggle"
+    type="button"
+    data-sidebar-toggle
+    aria-expanded="false"
+    aria-controls="doc-sidebar-nav"
+  >
+    Browse guides ({guideCount})
+  </button>
+
+  <details class="versions" data-version-switcher>
+    <summary aria-label={`Documentation set: ${activeLabel}. Change version`}>
+      <span class="versions__label">Version</span>
+      <span class="versions__current">{activeLabel}</span>
+      <svg class="versions__chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </summary>
+    <ul class="versions__menu">
+      {
+        versions.map((version) => (
+          <li>
+            <a href={version.href} aria-current={version.current ? 'true' : 'false'}>
+              <span>{version.label}</span>
+              <span class="versions__tag">v{version.release}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </details>
+
+  <nav class="sidebar__nav" id="doc-sidebar-nav" aria-label={`${activeLabel} ${activeRelease} guides`}>
+    {
+      sections.map((section) => (
+        <section class="sidebar__section">
+          <h2>{section.title}</h2>
+          <ul class="sidebar__list">
+            {section.guides.map((guide) => (
+              <li>
+                <a
+                  href={`/docs/${guide.version}/${guide.slug}`}
+                  aria-current={guide.slug === currentSlug ? 'page' : undefined}
+                >
+                  {guide.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </nav>
+
+  <div class="sidebar__footer">
+    <span>{guideCount} guides in this set</span>
+    <a href="/dashboard">Your bookmarks &amp; notes</a>
+  </div>
+</aside>

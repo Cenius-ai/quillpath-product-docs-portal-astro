@@ -1,0 +1,30 @@
+---
+import type { DocVersion, Guide } from '../lib/types';
+
+interface Props {
+  previous: Guide | null;
+  next: Guide | null;
+  version: DocVersion;
+}
+
+const { previous, next, version } = Astro.props;
+---
+
+{
+  (previous || next) && (
+    <nav class="pager" aria-label="Previous and next guides">
+      {previous && (
+        <a class="pager__card" href={`/docs/${version}/${previous.slug}`} rel="prev">
+          <span class="pager__dir">← Previous</span>
+          <span class="pager__title">{previous.title}</span>
+        </a>
+      )}
+      {next && (
+        <a class="pager__card pager__card--next" href={`/docs/${version}/${next.slug}`} rel="next">
+          <span class="pager__dir">Next →</span>
+          <span class="pager__title">{next.title}</span>
+        </a>
+      )}
+    </nav>
+  )
+}

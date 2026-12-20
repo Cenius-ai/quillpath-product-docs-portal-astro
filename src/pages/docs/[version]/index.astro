@@ -1,0 +1,17 @@
+---
+import { getGuideSections } from '../../../lib/docs';
+import { isDocVersion } from '../../../lib/types';
+
+export const prerender = false;
+
+const { version } = Astro.params;
+
+if (!isDocVersion(version)) {
+  return Astro.redirect('/docs/stable/introduction', 302);
+}
+
+const sections = await getGuideSections(version);
+const first = sections[0]?.guides[0];
+
+return Astro.redirect(first ? `/docs/${version}/${first.slug}` : '/docs/stable/introduction', 302);
+---

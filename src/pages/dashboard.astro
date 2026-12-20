@@ -1,0 +1,142 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DashboardSection from '../components/DashboardSection.astro';
+import { VERSION_META, guideUrl } from '../lib/docs';
+import { humanizeTimestamp, percentLabel } from '../lib/format';
+import { listBookmarks, listNotes, listProgress } from '../lib/queries';
+
+export const prerender = false;
+
+const user = Astro.locals.user;
+if (!user) {
+  return Astro.redirect('/signin?next=%2Fdashboard', 302);
+}
+
+const bookmarks = listBookmarks(user.id);
+const progress = listProgress(user.id);
+const notes = listNotes(user.id);
+const now = Date.now();
+---
+
+<BaseLayout
+  title="Your dashboard"
+  description="Your bookmarked guides, reading positions and private notes."
+  crumbs={[{ label: 'Docs', href: '/' }, { label: 'Dashboard' }]}
+>
+  <div class="shell" data-dashboard>
+    <div class="page-head">
+      <div>
+        <h1>Your dashboard</h1>
+        <p>
+          Signed in as {user.displayName} · {bookmarks.length} bookmark{bookmarks.length === 1 ? '' : 's'},{' '}
+          {progress.length} reading position{progress.length === 1 ? '' : 's'} and{' '}
+          {notes.length} note{notes.length === 1 ? '' : 's'}.
+        </p>
+      </div>
+      <a class="btn btn--primary" href={guideUrl('stable', 'introduction')}>Open the docs</a>
+    </div>
+
+    <div class="dash-grid">
+      <DashboardSection
+        title="Bookmarks"
+        count={bookmarks.length}
+        countKey="bookmarks"
+        emptyTitle="No bookmarks yet"
+        emptyBody="Open a guide and press Bookmark to keep it here."
+        emptyCtaHref={guideUrl('stable', 'introduction')}
+        emptyCtaLabel="Browse the guides"
+      >
+        {
+          bookmarks.map((bookmark) => (
+            <li data-dashboard-row="bookmark">
+              <div class="panel__main">
+                <a href={guideUrl(bookmark.docVersion, bookmark.docSlug)}>{bookmark.docTitle}</a>
+                <span class="panel__sub">
+                  {VERSION_META[bookmark.docVersion].label} · {bookmark.sectionTitle} · saved{' '}
+                  {humanizeTimestamp(bookmark.createdAt, now)}
+                </span>
+              </div>
+              <div class="panel__action">
+                <button
+                  class="btn btn--danger btn--sm"
+                  type="button"
+                  data-remove={`/api/bookmarks/${bookmark.id}`}
+                  aria-label={`Remove bookmark for ${bookmark.docTitle}`}
+                >
+                  Remove
+                </button>
+              </div>
+            </li>
+          ))
+        }
+      </DashboardSection>
+
+      <DashboardSection
+        title="Reading progress"
+        count={progress.length}
+        countKey="progress"
+        emptyTitle="Nothing in progress"
+        emptyBody="Your position is saved as you scroll through a guide."
+        emptyCtaHref={guideUrl('stable', 'quickstart')}
+        emptyCtaLabel="Start with the quickstart"
+      >
+        {
+          progress.map((record) => (
+            <li data-dashboard-row="progress">
+              <div class="panel__main">
+                <a href={guideUrl(record.docVersion, record.docSlug)}>{record.docTitle}</a>
+                <span class="panel__sub">
+                  {VERSION_META[record.docVersion].label} · read{' '}
+                  {humanizeTimestamp(record.lastReadAt, now)}
+                </span>
+              </div>
+              <span class="progress-track" aria-hidden="true">
+                <span style={`width:${percentLabel(record.percent)}`} />
+              </span>
+              <span class="panel__percent">{percentLabel(record.percent)}</span>
+            </li>
+          ))
+        }
+      </DashboardSection>
+
+      <DashboardSection
+        title="Private notes"
+        count={notes.length}
+        countKey="notes"
+        emptyTitle="No notes yet"
+        emptyBody="Notes are private: only you can read them, and only on the guide they belong to."
+        emptyCtaHref={guideUrl('stable', 'guides/webhooks')}
+        emptyCtaLabel="Open a guide to take notes"
+      >
+        {
+          notes.map((note) => (
+            <li data-dashboard-row="note">
+              <div class="panel__main">
+                <a href={`${guideUrl(note.docVersion, note.docSlug)}#notes`}>{note.docTitle}</a>
+                <span class="panel__sub">{note.body.length > 96 ? `${note.body.slice(0, 96)}…` : note.body}</span>
+                <span class="panel__sub">
+                  {VERSION_META[note.docVersion].label} · updated{' '}
+                  {humanizeTimestamp(note.updatedAt, now)}
+                </span>
+              </div>
+              <div class="panel__action">
+                <button
+                  class="btn btn--danger btn--sm"
+                  type="button"
+                  data-remove={`/api/notes/${note.id}`}
+                  aria-label={`Delete note on ${note.docTitle}`}
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          ))
+        }
+      </DashboardSection>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import '../scripts/dashboard';
+</script>

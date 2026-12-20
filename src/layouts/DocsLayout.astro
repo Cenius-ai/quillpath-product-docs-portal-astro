@@ -1,0 +1,133 @@
+---
+import type { DocVersion, Guide, GuideSection, Note, TocEntry } from '../lib/types';
+import BaseLayout from './BaseLayout.astro';
+import Sidebar from '../components/Sidebar.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import Pager from '../components/Pager.astro';
+import BookmarkButton from '../components/BookmarkButton.astro';
+import NotesPanel from '../components/NotesPanel.astro';
+import { VERSION_META, findNeighbours, flattenGuides, guideUrl, resolveSwitchSlug } from '../lib/docs';
+import { readingMinutes } from '../lib/format';
+
+interface Props {
+  guide: Guide;
+  sections: GuideSection[];
+  otherSections: GuideSection[];
+  toc: TocEntry[];
+  body: string;
+  notes: Note[];
+  signedIn: boolean;
+  bookmarked: boolean;
+  bookmarkId: string | null;
+  savedPercent: number;
+}
+
+const {
+  guide,
+  sections,
+  otherSections,
+  toc,
+  body,
+  notes,
+  signedIn,
+  bookmarked,
+  bookmarkId,
+  savedPercent,
+} = Astro.props;
+
+const version: DocVersion = guide.version;
+const meta = VERSION_META[version];
+const otherVersion: DocVersion = version === 'stable' ? 'next' : 'stable';
+const guides = flattenGuides(sections);
+const { previous, next } = findNeighbours(guides, guide.slug);
+const switchTarget = resolveSwitchSlug(flattenGuides(otherSections), guide.slug);
+const here = `/docs/${version}/${guide.slug}`;
+const signInHref = `/signin?next=${encodeURIComponent(here)}`;
+const minutes = readingMinutes(body);
+
+const versions = [
+  {
+    key: version,
+    label: meta.label,
+    release: meta.release,
+    href: here,
+    current: true,
+  },
+  {
+    key: otherVersion,
+    label: VERSION_META[otherVersion].label,
+    release: VERSION_META[otherVersion].release,
+    href: guideUrl(otherVersion, switchTarget.slug),
+    current: false,
+  },
+];
+---
+
+<BaseLayout
+  title={guide.title}
+  description={guide.description}
+  crumbs={[
+    { label: 'Docs', href: '/' },
+    { label: meta.label, href: guideUrl(version, 'introduction') },
+    { label: guide.title },
+  ]}
+  docTarget={{ version, slug: guide.slug }}
+  savedPercent={savedPercent}
+>
+  <div class="docs-grid">
+    <Sidebar
+      sections={sections}
+      currentSlug={guide.slug}
+      versions={versions}
+      activeLabel={meta.label}
+      activeRelease={meta.release}
+    />
+
+    <div class="doc">
+      <article class="article">
+        <header class="article__head">
+          <div class="article__top">
+            <p class="eyebrow">{meta.label} {meta.release} · {guide.section}</p>
+            <span class="meta">{minutes} min read</span>
+            {savedPercent > 0 && signedIn && (
+              <span class="article__saved">Saved position <b>{savedPercent}%</b></span>
+            )}
+          </div>
+          <h1>{guide.title}</h1>
+          <p class="article__lede">{guide.description}</p>
+
+          <div class="article__actions">
+            <BookmarkButton
+              version={version}
+              slug={guide.slug}
+              bookmarked={bookmarked}
+              bookmarkId={bookmarkId}
+              signedIn={signedIn}
+              signInHref={signInHref}
+            />
+            <a class="btn btn--ghost" href="#notes">
+              {signedIn ? `Notes (${notes.length})` : 'Notes'}
+            </a>
+          </div>
+          <p class="form-alert" data-bookmark-error role="alert" hidden />
+        </header>
+
+        <div class="prose">
+          <slot />
+        </div>
+
+        <NotesPanel
+          version={version}
+          slug={guide.slug}
+          signedIn={signedIn}
+          notes={notes}
+          signInHref={signInHref}
+        />
+
+        <Pager previous={previous} next={next} version={version} />
+      </article>
+
+      <TableOfContents entries={toc} />
+    </div>
+  </div>
+</BaseLayout>
