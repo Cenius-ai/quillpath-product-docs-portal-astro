@@ -83,7 +83,7 @@ See [`INSTALL.md`](INSTALL.md) for full setup and usage instructions.
 
 ## Architecture
 
-A self-contained Astro project (105 files): top-level directories include `data/`, `public/`, `scripts/`, `src/`, `tests/`. `install.sh` takes care of packages and initial data in a single pass; nothing else is required before launching. Step-by-step setup guide: [`INSTALL.md`](INSTALL.md).
+A self-contained Astro project (93 files): top-level directories include `data/`, `public/`, `scripts/`, `src/`, `tests/`. `install.sh` takes care of packages and initial data in a single pass; nothing else is required before launching. Step-by-step setup guide: [`INSTALL.md`](INSTALL.md).
 
 ## FAQ
 
